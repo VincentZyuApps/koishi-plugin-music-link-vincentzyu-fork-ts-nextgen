@@ -1,0 +1,46 @@
+{
+  "index": "https://lazer.naominet.dev/plugin/plugins.json",
+  "pins": [
+    {
+      "id": "lazer.netease",
+      "version": "1.3.8",
+      "author": "Illusion",
+      "license": "Private",
+      "sha256": "7e14b2ca9a937217dc6ff7f1888ac83cc35b72e4867f22e18c27ff5b9dc7052f",
+      "distribute": false
+    },
+    {
+      "id": "lazer.kugou",
+      "version": "0.2.2",
+      "author": "VincentZyu",
+      "license": "MIT",
+      "sha256": "05288e575621e12565d634b08164bfcba134c104e68f9b696f299ab3294b01ed",
+      "distribute": true
+    },
+    {
+      "id": "lazer.youtube",
+      "version": "0.2.8",
+      "author": "VincentZyu",
+      "license": "MIT",
+      "sha256": "d478b795d7c4e311de4a6bf5ab1e7d195745da91ca6222021ddc7dfbae283660",
+      "distribute": false
+    },
+    {
+      "id": "community.bilibili.music",
+      "version": "0.7.0",
+      "author": "YG",
+      "license": "MIT",
+      "sha256": "239a730ff32de3f0de1bcc1371dda6257456a2360b2f0fd65f21874459dfbcaa",
+      "copyright": "2026 YG",
+      "distribute": true
+    },
+    {
+      "id": "community.spotube.music",
+      "version": "0.2.4",
+      "author": "VincentZyu",
+      "license": "AGPL-3.0",
+      "sha256": "609487eaa44f97133690319aa84e91573589f0a021fae2b09eca862a5d4368e7",
+      "distribute": false
+    }
+  ]
+}

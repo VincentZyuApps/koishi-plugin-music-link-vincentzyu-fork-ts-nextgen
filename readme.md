@@ -1,5 +1,76 @@
-# koishi-plugin-music-link-vincentzyu-fork-ts-nextgen
+# Music Link Nextgen
 
-[![npm](https://img.shields.io/npm/v/koishi-plugin-music-link-vincentzyu-fork-ts-nextgen?style=flat-square)](https://www.npmjs.com/package/koishi-plugin-music-link-vincentzyu-fork-ts-nextgen)
+Koishi 4 的 TypeScript 点歌插件，首版 `2.0.0-alpha.1+20261215`。保留网易点歌和落月点歌的常用指令与音源，新增逐曲封面和可选的 Lazer 原包支持。v2 使用独立包名、配置和数据目录，不读写 v1 配置。
 
+**新装时 Lua 平台扩展数量为零。** 网易点歌和落月点歌可以直接使用。管理员下载并启用第一个扩展后，才会出现 `Lazer点歌`。停用最后一个扩展时撤销这条指令。
 
+## 从源码安装
+
+在带 `koishi-scripts`、Yakumo 和控制台构建工具的 Koishi 开发工作区根目录执行。需要 Node.js 22.15 或更新版本，使用 Yarn 4。
+
+```sh
+yarn clone VincentZyuApps/koishi-plugin-music-link-vincentzyu-fork-ts-nextgen
+yarn build music-link-vincentzyu-fork-ts-nextgen
+```
+
+也可以指定 [Gitee 仓库](https://gitee.com/vincent-zyu/koishi-plugin-music-link-vincentzyu-fork-ts-nextgen) 作为克隆地址，显式提供目标目录名 `music-link-vincentzyu-fork-ts-nextgen`。已克隆的工作区执行 `yarn install` 和上面的构建命令即可。
+
+启用 `http`、`i18n` 和本插件。使用管理页需启用 `console` 与 `auth`，使用浏览器截图需提供 `puppeteer` 服务。与 v1 并行运行时请先改其中一套指令名，仅启用一份音乐卡片解析。多实例应分别设置稳定的实例标识。
+
+## 先试一首
+
+| 输入 | 效果 |
+| --- | --- |
+| `网易点歌 -t` | 本地样例，检查列表和中文字体，不请求音源 |
+| `网易点歌 晴天` | 展示候选，45 秒内回复序号，`0` 或 `不听了` 退出 |
+| `网易点歌 2608813264` | 按歌曲 ID 点歌，已知时长也受上限约束 |
+| `落月点歌 -n 2 晴天` | 直接选聚合结果第 2 首 |
+| `落月点歌 -s 晴天` | 跳过菜单发送第 1 首 |
+| `落月点歌 -t -i 3 -m dark` | 预览暗色歌单，启用 Puppeteer 时使用第 3 套样式 |
+| `Lazer点歌 -p kugou 晴天` | 只在已启用的酷狗扩展中搜索，省略 `-p` 则按管理页顺序聚合 |
+
+`-m` 支持 `light / dark / 白天 / 黑夜`。数字歌名可用 `-n 1` 强制搜索。落月只有单选网易或 QQ 时允许 ID 直点。经典网易跳过选歌优先于 `-n`，其他入口显式序号优先。重新点歌会取消同一用户在同一会话的上一轮选择和未发出的结果。
+
+## 管理 Lua 平台扩展
+
+1. 使用 4 级及以上管理员登录控制台，打开「Lua 平台扩展」。多实例时先选目标实例。
+2. 到「发现」刷新本项目已核验的发行批次。核对版本和权限后下载，再到「已安装」手动启用。首次正式发布前，发现页暂时没有在线批次。也可以使用「导入 ZIP」选择有权使用并信任的原包。
+3. 先点「测试搜索」，再到聊天窗口点歌。扩展支持时可扫码登录、检查状态、退出。账号供该实例的点歌请求共用，登录前请确认使用范围。当前不提供 Spotube 登录回调。
+4. 在「已安装」调整音质和顺序，在「更新」手动升级。替换时保留一个历史版本。卸载会删除该扩展的版本和账号数据。停用则保留它们。
+
+`lua.download.source` 可选 `auto`、`github`、`gitee`、`local`。`local` 仅导入本地包。默认只检查已安装扩展的更新，不自动安装、启用或升级。`release` 可指定 `latest` 或完整时间戳标签。仅维护最新本体和最新已验证批次的组合。
+
+`lua.proxy` 留空时直连。若扩展需要代理，可填可信的 HTTP 代理地址，例如 `http://127.0.0.1:7890`。代理也用于扩展目录、原包、对应音频和缩略图。使用代理时由代理负责解析目标域名及限制内网访问。容器中的回环地址指向容器自身。
+
+### 兼容边界
+
+宿主只提供点歌所需的接口。未修改的 Lua 原包通过 Wasmoon 在独立工作线程中运行，按声明限制网络域名、存储、包内模块、调用超时和内存。设置注册读取默认值，播放器菜单和页面注册不挂载界面。没有播放器控制、主题、曲库同步或播放上报。仅导入可信扩展，工作线程不等同于操作系统级隔离。
+
+以下为 2026-12-15 原包抽样。搜索通过表示拿到了含封面的候选，取流通过表示返回了音频地址。完整文件下载、账号权限和客户端可播放性需分别验证。
+
+| 上游原包 | 搜索 | 取流和歌词 | 发行策略 |
+| --- | --- | --- | --- |
+| 网易云 1.3.8 | 通过 | 样本返回音频地址和歌词 | 上游标为 Private，仅本地导入 |
+| 酷狗 0.2.2 | 通过 | 离线取流和歌词通过，在线样本歌词可用，部分取流返回 404 | 纳入预演 |
+| 哔哩哔哩 0.7.0 | 通过 | 取流返回地址，部分 CDN 超出声明范围会被拒绝，歌词未通过 | 纳入预演，仅声明通过的操作 |
+| YouTube 0.2.8 | 代理环境通过 | 测试时平台要求登录，取流未通过 | 实验性本地导入 |
+| Spotube 0.2.4 | 代理环境通过 | 部分曲目有歌词，取流未通过 | 实验性本地导入 |
+
+只有具备使用与分享权限的音乐内容才适合发送。插件不会代替账号授权，平台限制和第三方接口故障可能导致部分内容缺失。Lua 直链只用于媒体发送，不输出临时签名地址。
+
+## 常用设置
+
+- `commands` 分别配置指令名、候选数量、时长和单曲输出字段。默认限制 1800 秒，填 0 取消上限。落月默认聚合网易云和 QQ 音乐，需使用支持酷狗的后端才能加选酷狗。
+- `list.modes` 选择 Canvas、SVG、Puppeteer、QQ Markdown 表格或分段、纯文本。默认启用 Canvas 和 QQ Markdown 分段。不可用时尝试其他已启用模式，最后回退文本。
+- `list.cover` 控制逐曲封面、模式和尺寸。图片歌单使用经过缩放的缩略图。QQ Markdown 使用公开 HTTPS 图片，发送失败时先重试无图版本。`list.platformColors` 分别控制网易、酷狗、B 站、Spotube、YouTube、QQ 音乐的标签色。
+- `output` 控制图文顺序和合并转发。各入口可独立设置 QQ 卡片、OneBot 音乐卡片、Telegram 图文策略和歌词、文件、语音等字段。实际可用性取决于适配器。`onebot.enabled` 默认关闭，开启后解析匹配的音乐分享卡片。
+- `media` 控制下载限制、缓存和命名。默认只使用内存。`assets.download` 默认关闭，缺少中文字体时可开启或按 [资源说明](NOTICE.md) 离线放置。
+- 实例状态保存在 `data/music-link-vincentzyu-fork-ts-nextgen/<实例摘要>/`。其中可能包含平台登录数据，按私密文件管理。请勿提交到 Git 或把整个目录附加到问题报告。
+
+## 开发与发布
+
+在插件目录执行 `yarn check`、`yarn test` 和 `yarn lua:publish --dry-run`。最后一条会向上游读取已固定的扩展，在被忽略的 `plugins/` 生成预演批次。控制台类型检查单独统计上游 `node_modules` 的源码诊断，项目自身或全局错误会令检查失败。
+
+[开发规划与配置对照](docs/dev/20261215.init.plan/20261215.init.plan.md) · [手动发行和 Gitee 配置](.github/workflows/ci-lua-extend.md) · [变更记录](changelog.md) · [MIT 许可](LICENSE)
+
+GitHub 和 Gitee Releases 只托管 Lua 平台扩展。本体的源码安装与 npm 分发独立进行。

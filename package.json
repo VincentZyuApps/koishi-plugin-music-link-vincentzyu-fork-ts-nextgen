@@ -1,22 +1,100 @@
 {
   "name": "koishi-plugin-music-link-vincentzyu-fork-ts-nextgen",
-  "description": "",
-  "version": "0.0.1",
+  "version": "2.0.0-alpha.1+20261215",
+  "description": "网易云、落月与 Lua 平台扩展点歌，支持封面歌单、QQ Markdown 和多平台发送",
   "main": "lib/index.js",
   "typings": "lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./worker": "./lib/lua/worker.js",
+    "./package.json": "./package.json"
+  },
   "files": [
     "lib",
-    "dist"
+    "dist",
+    "NOTICE.md"
   ],
   "license": "MIT",
-  "scripts": {},
   "keywords": [
     "chatbot",
     "koishi",
-    "plugin"
+    "plugin",
+    "music",
+    "点歌",
+    "Lua"
   ],
-  "devDependencies": {},
+  "homepage": "https://github.com/VincentZyuApps/koishi-plugin-music-link-vincentzyu-fork-ts-nextgen",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VincentZyuApps/koishi-plugin-music-link-vincentzyu-fork-ts-nextgen.git"
+  },
+  "bugs": {
+    "url": "https://github.com/VincentZyuApps/koishi-plugin-music-link-vincentzyu-fork-ts-nextgen/issues"
+  },
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "packageManager": "yarn@4.5.3",
+  "scripts": {
+    "test": "tsx --test test/*.ts",
+    "check": "tsc -p tsconfig.check.json && tsx scripts/client.ts",
+    "format": "prettier --write src client scripts test",
+    "lua:release": "tsx scripts/release.ts",
+    "lua:mirror": "tsx scripts/mirror.ts",
+    "lua:publish": "tsx scripts/release.ts --mirror"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.0.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "ipaddr.js": "^2.2.0",
+    "qrcode": "^1.5.4",
+    "sharp": "^0.33.5",
+    "undici": "^7.30.2",
+    "wasmoon": "1.16.0",
+    "yauzl": "^3.2.0"
+  },
   "peerDependencies": {
-    "koishi": "^4.18.7"
+    "@koishijs/plugin-console": "^5.30.0",
+    "koishi": "^4.18.7",
+    "koishi-plugin-puppeteer": "^3.9.0"
+  },
+  "peerDependenciesMeta": {
+    "@koishijs/plugin-console": {
+      "optional": true
+    },
+    "koishi-plugin-puppeteer": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@koishijs/client": "^5.30.0",
+    "@koishijs/plugin-console": "^5.30.0",
+    "@koishijs/plugin-http": "^0.6.3",
+    "@types/node": "^22.15.0",
+    "@types/qrcode": "^1.5.5",
+    "@types/yauzl": "^2.10.3",
+    "fflate": "^0.8.2",
+    "koishi": "^4.18.7",
+    "prettier": "^3.5.3",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.3",
+    "vue": "^3.5.0",
+    "vue-tsc": "^3.1.0"
+  },
+  "koishi": {
+    "service": {
+      "required": [
+        "http",
+        "i18n"
+      ],
+      "optional": [
+        "console",
+        "puppeteer",
+        "notifier"
+      ]
+    }
   }
 }

@@ -1,0 +1,117 @@
+name: Lua 平台扩展
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 操作方式
+        type: choice
+        options: [both, github, gitee]
+        default: both
+        required: true
+      dry_run:
+        description: 预演（不写入远端）
+        type: boolean
+        default: true
+        required: true
+      tag:
+        description: 仅同步 Gitee 时指定现有标签，留空选最新正式批次
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: music-link-lua-release
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    outputs:
+      tag: ${{ steps.prepare.outputs.tag }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+      - run: |
+          corepack enable
+          cp .github/ci-lua-extend.lock yarn.lock
+          YARN_NODE_LINKER=node-modules yarn install --immutable
+          yarn check
+          yarn test
+      - name: 拉取固定版本并离线验证
+        id: prepare
+        if: inputs.mode != 'gitee'
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          if [ "$MODE" = both ]; then yarn lua:publish --dry-run; else yarn lua:release --dry-run; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !inputs.dry_run && inputs.mode != 'gitee' }}
+        with:
+          name: lua-batch
+          path: plugins/${{ steps.prepare.outputs.tag }}/
+          if-no-files-found: error
+          retention-days: 1
+      - name: 预演镜像
+        if: inputs.dry_run && inputs.mode == 'gitee'
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: yarn lua:mirror --dry-run --tag "$TAG"
+  publish:
+    if: ${{ !inputs.dry_run && inputs.mode != 'gitee' }}
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+      - run: |
+          corepack enable
+          cp .github/ci-lua-extend.lock yarn.lock
+          YARN_NODE_LINKER=node-modules yarn install --immutable
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: lua-batch
+          path: plugins/${{ needs.prepare.outputs.tag }}
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: yarn lua:release --prepared --tag "$TAG"
+  mirror:
+    needs: [prepare, publish]
+    if: ${{ !cancelled() && !inputs.dry_run && needs.prepare.result == 'success' && (inputs.mode == 'gitee' || (inputs.mode == 'both' && needs.publish.result == 'success')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+      - run: |
+          corepack enable
+          cp .github/ci-lua-extend.lock yarn.lock
+          YARN_NODE_LINKER=node-modules yarn install --immutable
+      - name: 同步原批次
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          TAG: ${{ needs.publish.outputs.tag || inputs.tag }}
+        run: yarn lua:mirror --tag "$TAG"
+env:
+  YARN_NODE_LINKER: node-modules
