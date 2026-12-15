@@ -1,5 +1,5 @@
 import type { Context } from 'koishi'
-import { Config, Platform, qualities } from '../config'
+import { RuntimeConfig, Platform, qualities } from '../config'
 import { aggregate, normalize, Notice, Track } from '../core/types'
 import { json } from '../infra/network'
 
@@ -22,7 +22,7 @@ export function params(t: Track, lyrics = false) {
   if (!p.size) p.set('id', t.id)
   return p
 }
-export function luoyue(ctx: Context, cfg: Config['commands']['luoyue']) {
+export function luoyue(ctx: Context, cfg: RuntimeConfig['commands']['luoyue']) {
   async function get(platform: string, p: URLSearchParams, lyrics = false) {
     const url = cfg.baseUrl.replace(/\/+$/, '') + '/v2/music/' + platform + (lyrics ? '/lyric' : '') + '?' + p
     const data = await ctx.http.get(url, { timeout: 12000, responseType: 'text' })

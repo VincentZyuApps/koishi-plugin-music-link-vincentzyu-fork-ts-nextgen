@@ -1,6 +1,6 @@
 import { h, Session } from 'koishi'
 import { Track } from '../core/types'
-import { Config, labels } from '../config'
+import { RuntimeConfig, labels } from '../config'
 
 const direct = (s: Session) => s.isDirect || s.channelId?.startsWith('private:')
 export async function native(s: Session, data: Record<string, any>) {
@@ -28,7 +28,7 @@ export async function qqFile(s: Session, bytes: Buffer, type: string) {
   if (!media?.file_info) throw Error('QQ 上传失败')
   await native(s, { msg_type: 7, media })
 }
-export async function qqCard(s: Session, t: Track, cfg: Config, signal: AbortSignal) {
+export async function qqCard(s: Session, t: Track, cfg: RuntimeConfig, signal: AbortSignal) {
   const o = cfg.commands[t.entry].output
   if (s.platform !== 'qq' || !t.publicCover || !/^https:\/\//.test(t.link)) return false
   const content = {

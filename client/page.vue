@@ -183,6 +183,14 @@ onUnmounted(() => {
         <div>
           <small>MUSIC LINK　/　{{ state?.version }}</small>
           <h1>Lua 平台扩展</h1>
+          <p v-if="state && !state.commandEnabled">
+            🧩 请在点歌后端选择中启用 command10，才能使用 {{ state.command }}。
+          </p>
+          <p v-else-if="state?.commandReady">🎵 {{ state.command }} 已就绪，可用 -p 指定平台。</p>
+          <p v-else-if="state?.items.some((item) => item.running)">
+            ⚠️ 指令未注册，请检查 {{ state.command }} 是否与其他指令重名。
+          </p>
+          <p v-else-if="state">💡 启用第一个扩展后会自动注册 {{ state.command }}。</p>
         </div>
         <select v-if="instances.length > 1" v-model="selected" :disabled="busy || !!qr">
           <option v-for="i in instances" :key="i">{{ i }}</option>
@@ -213,7 +221,7 @@ onUnmounted(() => {
           <section v-if="!items.length && state" class="empty">
             <div class="note">♫</div>
             <h2>还没有安装 Lua 平台扩展</h2>
-            <p>安装并启用一个平台后即可使用 {{ state.command }}。网易点歌和落月点歌可独立使用。</p>
+            <p>从「发现」下载扩展或导入可信 ZIP，再到「已安装」中启用。</p>
             <button class="main" @click="selectTab('发现')">浏览可用扩展</button>
           </section>
           <article v-for="(item, index) in items" :key="item.manifest.id">
@@ -268,7 +276,9 @@ onUnmounted(() => {
                 >{{ item.manifest.id }} · {{ item.hash }}
 {{ describe(item.manifest) }}</pre>
             </details>
-            <code v-if="item.running">{{ state?.command }} -p {{ item.manifest.provider }} 晴天</code>
+            <code v-if="item.running && state?.commandReady"
+              >{{ state.command }} -p {{ item.manifest.provider }} 晴天</code
+            >
           </article>
         </template>
         <template v-else-if="tab === '操作日志'"

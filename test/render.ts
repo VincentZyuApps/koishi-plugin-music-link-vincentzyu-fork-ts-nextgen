@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Config, colors } from '../src/config'
+import { normalize as runtime, Config, colors } from '../src/config'
 import { demo } from '../src/demo'
 import { template, svg } from '../src/render/svg'
 import { canvas } from '../src/render/canvas'
@@ -12,7 +12,7 @@ import sharp from 'sharp'
 
 test('SVG 与 Canvas 各行封面、六色标签与占位实际栅格化', async () => {
   const rows = await demo('lua', Object.keys(colors))
-  const cfg = Config({}).list
+  const cfg = runtime(Config({})).list
   for (const engine of ['svg', 'canvas'] as const) {
     cfg[engine].scale = 1
     const l = layout(rows, cfg, engine)
@@ -34,7 +34,7 @@ test('SVG 与 Canvas 各行封面、六色标签与占位实际栅格化', async
   }
 })
 test('Markdown 表格与分段只引用公网图，缺图不重排', async () => {
-  const cfg = Config({})
+  const cfg = runtime(Config({}))
   const rows = await demo('classic', ['netease'])
   rows[0].pic = 'https://p1.music.126.net/a.jpg'
   rows[1].pic = 'https://p1.music.126.net/private.jpg?token=fixture'
@@ -54,7 +54,7 @@ test('Markdown 表格与分段只引用公网图，缺图不重排', async () =>
   cache.close()
 })
 test('Puppeteer 三套风格内嵌图像，截图失败也关闭页面', async () => {
-  const cfg = Config({})
+  const cfg = runtime(Config({}))
   let closed = 0,
     html = ''
   const fake = {

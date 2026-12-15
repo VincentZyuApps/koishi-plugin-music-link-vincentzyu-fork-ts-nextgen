@@ -1,5 +1,5 @@
 import type { Entry } from '../config'
-export const version = '2.0.0-alpha.1+20261215'
+export const version: string = require('../../package.json').version
 export const repository = 'VincentZyuApps/koishi-plugin-music-link-vincentzyu-fork-ts-nextgen'
 export const mirrorRepo = 'vincent-zyu/' + repository.split('/')[1]
 export interface MediaRule {

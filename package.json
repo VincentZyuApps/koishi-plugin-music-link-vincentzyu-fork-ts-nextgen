@@ -1,6 +1,6 @@
 {
   "name": "koishi-plugin-music-link-vincentzyu-fork-ts-nextgen",
-  "version": "2.0.0-alpha.1+20261215",
+  "version": "2.0.0-alpha.2+20261215",
   "description": "网易云、落月与 Lua 平台扩展点歌，支持封面歌单、QQ Markdown 和多平台发送",
   "main": "lib/index.js",
   "typings": "lib/index.d.ts",
@@ -15,6 +15,8 @@
   "files": [
     "lib",
     "dist",
+    "docs/upgrade.md",
+    "docs/preview/*.png",
     "NOTICE.md"
   ],
   "license": "MIT",

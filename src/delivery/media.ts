@@ -2,7 +2,7 @@ import { mkdir, unlink, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { extname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { Config } from '../config'
+import { RuntimeConfig } from '../config'
 import { Track } from '../core/types'
 import { download } from '../infra/network'
 export function format(data: Buffer, url: string, type: string) {
@@ -30,14 +30,24 @@ export function format(data: Buffer, url: string, type: string) {
   if (byType[mime]) return byType[mime]
   throw Error('无法确认媒体格式')
 }
-export function filename(c: Config['media'], t: Track, ext: string) {
+export function filename(c: RuntimeConfig['media'], t: Track, ext: string) {
+  const now = new Date()
+  const pad = (v: number) => String(v).padStart(2, '0')
+  const time =
+    now.getFullYear() +
+    pad(now.getMonth() + 1) +
+    pad(now.getDate()) +
+    '-' +
+    pad(now.getHours()) +
+    pad(now.getMinutes()) +
+    pad(now.getSeconds())
   const values: Record<string, unknown> = {
     name: t.name,
     artist: t.artist,
     id: t.id,
     quality: t.quality,
     platform: t.platform,
-    time: Date.now(),
+    time,
   }
   const name = c.useTemplate
     ? c.filenameTemplate.replace(/\$\{(\w+)\}/g, (_, k) => String(values[k] ?? ''))
@@ -45,7 +55,7 @@ export function filename(c: Config['media'], t: Track, ext: string) {
   const safe = name
     .replace(/[/\\]/g, () => c.slashReplacement)
     .replace(/[<>:"/\\|?*\x00-\x1f]/g, '')
-    .replace(/\s+/g, c.keepSpaces ? ' ' : '_')
+    .replace(/\s+/g, c.keepSpaces ? ' ' : '-')
     .trim()
     .slice(0, 76)
     .replace(/[. ]+$/, '')
@@ -62,7 +72,13 @@ async function remove(path: string) {
     }
   }
 }
-export async function media(t: Track, url: string, c: Config['media'], root: string, signal: AbortSignal) {
+export async function media(
+  t: Track,
+  url: string,
+  c: RuntimeConfig['media'],
+  root: string,
+  signal: AbortSignal,
+) {
   const {
     data,
     headers,

@@ -1,9 +1,9 @@
 import type { Context } from 'koishi'
-import { Config, links } from '../config'
+import { RuntimeConfig, links } from '../config'
 import { normalize, Notice, Track } from '../core/types'
 import { json } from '../infra/network'
 
-export function classic(ctx: Context, cfg: Config['commands']['classic']) {
+export function classic(ctx: Context, cfg: RuntimeConfig['commands']['classic']) {
   async function request(path: string) {
     const url = 'https://music.163.com/api/' + path
     const r = cfg.useProxy

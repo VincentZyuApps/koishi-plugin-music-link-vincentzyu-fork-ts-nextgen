@@ -1,6 +1,6 @@
-import { colors, labels, Config } from '../config'
+import { colors, labels, RuntimeConfig } from '../config'
 import { Track, version } from '../core/types'
-export type Graphics = Config['list']['canvas']
+export type Graphics = RuntimeConfig['list']['canvas']
 export const color = (v: string, fallback = '#7e57c2') => (/^#[0-9a-f]{6}$/i.test(v) ? v : fallback)
 export function contrast(hex: string) {
   const [r, g, b] = hex
@@ -27,7 +27,7 @@ export const escape = (x: string) =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
-export function layout(rows: Track[], cfg: Config['list'], engine: 'canvas' | 'svg', dark?: boolean) {
+export function layout(rows: Track[], cfg: RuntimeConfig['list'], engine: 'canvas' | 'svg', dark?: boolean) {
   const g = cfg[engine],
     night = dark ?? g.dark
   const thumb = cfg.cover.enabled && cfg.cover.modes.includes(engine) ? cfg.cover.sizePx : 0
@@ -44,7 +44,7 @@ export function layout(rows: Track[], cfg: Config['list'], engine: 'canvas' | 's
     fg = night ? '#f8fafc' : '#182035',
     muted = night ? '#b4bed4' : '#52627b'
   const items = rows.map((song, i) => {
-    const vertical = g.fillOrder === 'row-first'
+    const vertical = g.fillOrder === 'column-first'
     const x = 15 + (vertical ? Math.floor(i / lines) : i % columns) * (w + 6),
       y = 56 + (vertical ? i % lines : Math.floor(i / columns)) * step
     const chip = color(cfg.platformColors[song.platform], colors[song.platform] || accent)

@@ -1,5 +1,5 @@
 import { Context, h, Session } from 'koishi'
-import { Config } from '../config'
+import { RuntimeConfig } from '../config'
 import { Track, Options, Notice } from '../core/types'
 import { Covers } from '../covers'
 import { native } from '../delivery/qq'
@@ -11,7 +11,7 @@ import { puppeteer } from './pptr'
 
 export async function render(
   ctx: Context,
-  cfg: Config,
+  cfg: RuntimeConfig,
   cache: Covers,
   s: Session,
   rows: Track[],

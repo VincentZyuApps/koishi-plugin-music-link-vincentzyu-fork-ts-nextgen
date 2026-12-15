@@ -7,7 +7,7 @@ import { zipSync, strToU8 } from 'fflate'
 import { Manager } from '../src/lua/manager'
 import { Runtime } from '../src/lua/runtime'
 import { unpack } from '../src/lua/archive'
-import { Config } from '../src/config'
+import { normalize as runtime, Config } from '../src/config'
 import { handle } from '../src/console'
 import { lua } from '../src/providers/lua'
 import { sha } from '../src/infra/network'
@@ -45,7 +45,7 @@ const archive = (v = m.version, main = code) =>
   )
 test('空安装不访问网络，发现、下载、启停、更新、失败保留、回滚、卸载及重载', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'music-link-'))
-  let manager = new Manager(dir, Config({}))
+  let manager = new Manager(dir, runtime(Config({})))
   let calls = 0
   const file = archive()
   const hash = sha(file)
@@ -96,7 +96,7 @@ test('空安装不访问网络，发现、下载、启停、更新、失败保�
     assert.throws(() => manager.platform('kugou', hash))
     await manager.change('rollback', m.id, sha(update))
     manager.close()
-    manager = new Manager(dir, Config({}))
+    manager = new Manager(dir, runtime(Config({})))
     await manager.start(() => {})
     assert.deepEqual(manager.platforms, ['kugou'])
     await rpc('uninstall')

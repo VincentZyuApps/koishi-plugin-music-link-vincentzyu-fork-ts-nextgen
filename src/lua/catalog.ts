@@ -1,7 +1,7 @@
 import { mirrorRepo, repository } from '../core/types'
 import { download, sha } from '../infra/network'
 import { Manifest, validate, zipLimit } from './archive'
-import type { Config } from '../config'
+import type { RuntimeConfig } from '../config'
 
 export const tagPattern = /^lua-plugin-\d{8}-\d{6}$/
 export interface Item extends Manifest {
@@ -51,7 +51,7 @@ export class Directory {
   current?: Catalog
   sources: Source[] = []
   constructor(
-    readonly options: Config['lua']['download'],
+    readonly options: RuntimeConfig['lua']['download'],
     readonly signal: AbortSignal,
     private proxy = '',
   ) {}

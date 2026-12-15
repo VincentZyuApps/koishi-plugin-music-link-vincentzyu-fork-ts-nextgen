@@ -1,7 +1,7 @@
 import { mkdir, readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { Context } from 'koishi'
-import type { Config } from '../config'
+import type { RuntimeConfig } from '../config'
 import { atomic, download, sha } from './network'
 const files = [
   [
@@ -17,7 +17,7 @@ const files = [
   ['mahiro_mihari.png', 2010978, '846efc02fccf6ad73077b7e4f2a879f70dae0db9513b5893d5e982f76f17ac83'],
   ['pixai_koishi.png', 450187, '8b02b8efe6acbf935ea1c90e5bc00cd76592cef931af0cde4db03db4dc9ef380'],
 ] as const
-export async function assets(ctx: Context, c: Config, signal: AbortSignal) {
+export async function assets(ctx: Context, c: RuntimeConfig, signal: AbortSignal) {
   const dir = resolve(ctx.baseDir, c.assets.directory || 'data/assets/music-link-vincentzyu-fork-ts-nextgen')
   const ready: string[] = []
   for (const [name, size, digest] of files) {

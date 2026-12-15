@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { Config, labels, styles } from '../config'
+import { RuntimeConfig, labels, styles } from '../config'
 import { duration, Track, version, Options } from '../core/types'
 import { escape } from './layout'
 async function data(path: string, mime: string) {
@@ -12,7 +12,7 @@ async function data(path: string, mime: string) {
 export async function puppeteer(
   service: any,
   rows: Track[],
-  cfg: Config['list'],
+  cfg: RuntimeConfig['list'],
   options: Options,
   dark?: boolean,
 ) {

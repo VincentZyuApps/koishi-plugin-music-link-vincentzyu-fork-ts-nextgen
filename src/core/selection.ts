@@ -1,9 +1,9 @@
 import type { Session } from 'koishi'
-import type { Config } from '../config'
+import type { RuntimeConfig } from '../config'
 
 export class Selections {
   private pending = new Map<string, () => void>()
-  begin(s: Session, cfg: Config) {
+  begin(s: Session, cfg: RuntimeConfig) {
     const key = JSON.stringify([s.platform, s.selfId, s.guildId, s.channelId, s.userId])
     this.pending.get(key)?.()
     const controller = new AbortController()

@@ -1,6 +1,6 @@
 import { mkdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { Config } from '../config'
+import type { RuntimeConfig } from '../config'
 import { Notice, version } from '../core/types'
 import { atomic } from '../infra/network'
 import { Manifest, supported, unpack, zipLimit } from './archive'
@@ -33,9 +33,10 @@ export class Manager {
   readonly catalog: Directory
   readonly logs: string[] = []
   progress = ''
+  commandReady = false
   constructor(
     readonly dir: string,
-    readonly cfg: Config,
+    readonly cfg: RuntimeConfig,
   ) {
     this.catalog = new Directory(cfg.lua.download, this.closed.signal, cfg.lua.proxy)
   }
@@ -105,6 +106,8 @@ export class Manager {
     return {
       version,
       command: this.cfg.commands.lua.name,
+      commandEnabled: this.cfg.commands.lua.enabled,
+      commandReady: this.commandReady,
       progress: this.progress,
       logs: [...this.logs],
       release: this.catalog.current?.release,

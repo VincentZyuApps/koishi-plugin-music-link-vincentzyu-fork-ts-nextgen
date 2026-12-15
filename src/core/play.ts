@@ -1,7 +1,7 @@
 import { Context, Session, h } from 'koishi'
 import { join } from 'node:path'
 import { Covers } from '../covers'
-import { Entry, Config } from '../config'
+import { Entry, Platform, RuntimeConfig } from '../config'
 import { Manager } from '../lua/manager'
 import { demo } from '../demo'
 import { classic } from '../providers/classic'
@@ -20,7 +20,7 @@ export function choice(entry: Entry, options: Options, skip: boolean) {
   const first = skip || options.skip
   return entry === 'classic' && first ? 1 : (options.n ?? (first ? 1 : undefined))
 }
-export function player(ctx: Context, cfg: Config, manager: Manager) {
+export function player(ctx: Context, cfg: RuntimeConfig, manager: Manager) {
   const cloud = classic(ctx, cfg.commands.classic)
   const moon = luoyue(ctx, cfg.commands.luoyue)
   const extensions = lua(manager)
@@ -151,7 +151,7 @@ export function player(ctx: Context, cfg: Config, manager: Manager) {
         song = await moon.resolve(selected)
         checkLength(song, c.maxDurationSec)
         if (wantLyrics) song.lrc = await moon.lyrics(song)
-        const goal = cfg.commands.luoyue.quality[song.platform]
+        const goal = cfg.commands.luoyue.quality[song.platform as Platform]
         if (song.url && song.requested !== goal) await reply('当前使用较低音质 · ' + song.requested)
       } else {
         song = await extensions.resolve(

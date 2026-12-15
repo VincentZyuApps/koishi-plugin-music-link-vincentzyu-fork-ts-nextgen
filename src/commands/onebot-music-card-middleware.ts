@@ -1,7 +1,7 @@
 import { Context, h, Session } from 'koishi'
-import { Config, Entry } from '../config'
+import { RuntimeConfig, Entry } from '../config'
 import { Options } from '../core/types'
-export function parse(data: string, c: Config['onebot']) {
+export function parse(data: string, c: RuntimeConfig['onebot']) {
   if (typeof data !== 'string' || data.length > 65536) return
   let card
   try {
@@ -24,12 +24,13 @@ export function parse(data: string, c: Config['onebot']) {
 }
 export function cards(
   ctx: Context,
-  c: Config['onebot'],
+  c: RuntimeConfig['onebot'],
   play: (s: Session, e: Entry, k: string, o: Options) => Promise<void>,
+  ready: () => boolean,
 ) {
   if (!c.enabled) return
   ctx.middleware(async (s, next) => {
-    if (s.platform !== 'onebot' || s.userId === s.selfId) return next()
+    if (!ready() || s.platform !== 'onebot' || s.userId === s.selfId) return next()
     for (const el of s.elements || h.parse(s.content || '')) {
       if (el.type !== 'json') continue
       const request = parse(el.attrs.data, c)

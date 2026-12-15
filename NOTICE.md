@@ -12,7 +12,7 @@ Music Link Nextgen 基于 [music-link-vincentzyu-fork](https://github.com/Vincen
 
 默认使用本机字体和内置绘图样式。开启资源下载时从旧插件的 [Gitee](https://gitee.com/vincent-zyu/koishi-plugin-music-link-vincentzyu-fork/releases/tag/assets) 或 [GitHub](https://github.com/VincentZyuApps/koishi-plugin-music-link-vincentzyu-fork/releases/tag/assets) 资源批次获取。文件独立于本体和 Lua 批次，请遵守原作品及字体各自的许可。
 
-离线安装时将所需文件原名放到 Koishi 根目录下的 `data/assets/music-link-vincentzyu-fork-ts-nextgen/` 或 `assets.directory` 指定目录，重载插件。文件长度与 SHA-256 见 [assets.ts](src/infra/assets.ts)。校验不通过的文件不会自动加载。
+离线安装时将所需文件原名放到 Koishi 根目录下的 `data/assets/music-link-vincentzyu-fork-ts-nextgen/` 或 `assetDir` 指定目录，重载插件。文件长度与 SHA-256 见 [assets.ts](src/infra/assets.ts)。校验不通过的文件不会自动加载。
 
 | 文件 | 用途 |
 | --- | --- |

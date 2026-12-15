@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Config, colors, links } from '../src/config'
+import { normalize as runtime, Config, colors, links } from '../src/config'
 import { normalize, aggregate, checkLength, version } from '../src/core/types'
 import { choice } from '../src/core/play'
 import { classic } from '../src/providers/classic'
@@ -14,7 +14,7 @@ import { Selections } from '../src/core/selection'
 const song = (p: string, id: number) =>
   normalize('luoyue', p, { id, song: 'Song', singer: 'Artist', interval: '03分23秒' })
 test('默认配置与版本', () => {
-  const c = Config({})
+  const c = runtime(Config({}))
   assert.equal(version, require('../package.json').version)
   assert.deepEqual(c.commands.luoyue.platforms, ['netease', 'tencent'])
   assert.equal(c.lua.download.autoUpdate, false)
@@ -64,7 +64,7 @@ test('经典网易四个后端，乱序批量补图，代理仅用于指定来�
     },
   }
   for (const linkApi of Object.keys(links)) {
-    const cfg = Config({}).commands.classic
+    const cfg = runtime(Config({})).commands.classic
     const c = classic({ http } as any, { ...cfg, linkApi })
     assert.equal((await c.resolve('2', false)).url, links[linkApi] + '2')
     const rows = [song('a', 1), song('a', 2)]
@@ -90,7 +90,7 @@ test('落月搜索回退、单对象响应、酷狗参数及复用 URL', async (
         },
       },
     } as any,
-    Config({}).commands.luoyue,
+    runtime(Config({})).commands.luoyue,
   )
   const rows = await api.search('A & B')
   assert.equal(rows.length, 2)
@@ -109,7 +109,7 @@ test('落月搜索回退、单对象响应、酷狗参数及复用 URL', async (
   assert.equal(params(t, true).get('fmt'), 'lrc')
 })
 test('OneBot 只接收匹配视图，直点 ID 不执行卡片中的命令字符串', () => {
-  const c = Config({}).onebot
+  const c = runtime(Config({})).onebot
   const card = JSON.stringify({
     view: 'music',
     meta: { music: { tag: '网易云音乐', title: '--skip', jumpUrl: 'https://music.163.com/song?id=123' } },
@@ -121,7 +121,7 @@ test('OneBot 只接收匹配视图，直点 ID 不执行卡片中的命令字符
 test('文件头优先，文件名不含路径，长消息保留代理对', () => {
   assert.equal(format(Buffer.from('fLaC'), 'https://example.com/song.mp3', 'audio/wav'), 'flac')
   assert.throws(() => format(Buffer.from('<html>'), 'https://a.b/a.mp3', 'audio/mpeg'))
-  const c = Config({}).media
+  const c = runtime(Config({})).media
   c.filenameTemplate = '${artist}/${name}'
   assert.equal(filename(c, song('a', 1), 'mp3'), 'Artist-Song.mp3')
   assert.deepEqual(chunks('ab🎵cd', 3), ['ab', '🎵c', 'd'])
@@ -149,7 +149,7 @@ test('同会话重新点歌取消旧轮，其他用户独立，退出词有效',
       return () => {}
     },
   }
-  const c = Config({})
+  const c = runtime(Config({}))
   const a = selections.begin(session, c)
   const other = selections.begin({ ...session, userId: 'B' }, c)
   const next = selections.begin(session, c)

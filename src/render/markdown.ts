@@ -1,10 +1,10 @@
-import { Config, labels } from '../config'
+import { RuntimeConfig, labels } from '../config'
 import { Track, duration, version, repository } from '../core/types'
 
 const clean = (v: string) => v.replace(/[\r\n]+/g, ' ').replace(/[\\[\]()|!*_`<>#]/g, '\\$&')
 const action = (label: string, value: string, enabled: boolean) =>
   enabled ? `[${label}](mqqapi://aio/inlinecmd?command=${encodeURIComponent(value)}&enter=true)` : label
-export function markdown(rows: Track[], cfg: Config, table: boolean, demo = false, hide = false) {
+export function markdown(rows: Track[], cfg: RuntimeConfig, table: boolean, demo = false, hide = false) {
   const { markdown: m, cover } = cfg.list
   const show = !hide && cover.enabled && cover.modes.includes(table ? 'markdown_table' : 'markdown_style')
   const limit = table ? m.tableLimit : m.styleLimit
@@ -47,7 +47,7 @@ export function markdown(rows: Track[], cfg: Config, table: boolean, demo = fals
     lines.push('> ' + version + ' · ' + new Date().toLocaleString('zh-CN') + ' · ' + repository)
   return lines.join('\n')
 }
-export function text(rows: Track[], cfg: Config) {
+export function text(rows: Track[], cfg: RuntimeConfig) {
   const { separator, alignTabs } = cfg.list.text
   const sep = separator.replaceAll('${tab}', '\t')
   const grid = rows.map((t) => [

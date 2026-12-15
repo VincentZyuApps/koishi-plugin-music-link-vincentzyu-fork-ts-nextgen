@@ -1,5 +1,5 @@
 import { Session, h } from 'koishi'
-import { Config } from '../config'
+import { RuntimeConfig } from '../config'
 import { Track, checkLength } from '../core/types'
 import { imageUrl } from '../covers'
 import { media } from './media'
@@ -22,7 +22,8 @@ function link(value: string, upper: boolean) {
 }
 async function onebot(s: Session, t: Track) {
   const api = (s as any).onebot
-  if (!api || !['netease', 'tencent'].includes(t.platform)) return
+  if (!api || !['netease', 'tencent'].includes(t.platform) || (t.entry === 'lua' && t.platform === 'tencent'))
+    return
   const data =
     t.platform === 'netease'
       ? { type: '163', id: t.id }
@@ -33,11 +34,12 @@ async function onebot(s: Session, t: Track) {
 }
 export async function deliver(
   s: Session,
-  cfg: Config,
+  cfg: RuntimeConfig,
   root: string,
   initial: Track,
   signal: AbortSignal,
   lower: (t: Track) => Promise<Track>,
+  load = media,
 ) {
   const { output: o, maxDurationSec } = cfg.commands[initial.entry]
   const tg = s.platform === 'telegram'
@@ -55,9 +57,6 @@ export async function deliver(
   await qqCard(s, t, cfg, signal)
   if (signal.aborted) return
   const fields = o.fields.filter((f) => f.enabled)
-  const info = fields.filter((f) => ['text', 'image'].includes(f.type))
-  if (cfg.output.order !== 'raw')
-    info.sort((a, b) => Number(b.type === cfg.output.order) - Number(a.type === cfg.output.order))
   type Field = (typeof fields)[number]
   const value = (f: Field) => {
     const allowed: Record<string, unknown> = {
@@ -80,38 +79,42 @@ export async function deliver(
         : t.extra[f.key]
     return ['string', 'number', 'boolean'].includes(typeof v) ? String(v) : ''
   }
-  const batch: h[] = [],
-    separate: h[] = []
-  for (const f of info) {
-    const v = value(f)
-    if (!v) continue
-    if (f.type === 'image') {
-      if (!/^https:\/\//.test(v)) continue
-      ;(tg && o.telegramCaption === 'separate-image' ? separate : batch).push(h.image(v))
-    } else {
-      const line = (f.label ? f.label + ' · ' : '') + link(v, upper)
-      const split =
-        tg &&
-        (o.telegramCaption === 'separate-image' ||
-          (o.telegramCaption === 'separate-lyrics' && f.key === 'lrc'))
-      const items = chunks(line, tg ? 3333 : 3500).map((x) => h.text(x + '\n'))
-      ;(split || items.length > 1 ? separate : batch).push(...items)
+  const isInfo = (f: Field) => f.type === 'text' || f.type === 'image'
+  async function sendInfo(info: Field[]) {
+    const batch: h[] = [],
+      separate: h[] = []
+    for (const f of info) {
+      const v = value(f)
+      if (!v) continue
+      if (f.type === 'image') {
+        if (!/^https:\/\//.test(v)) continue
+        ;(tg && o.telegramCaption === 'separate-image' ? separate : batch).push(h.image(v))
+      } else {
+        const line = (f.label ? f.label + ' · ' : '') + link(v, upper)
+        const split =
+          tg &&
+          (o.telegramCaption === 'separate-image' ||
+            (o.telegramCaption === 'separate-lyrics' && f.key === 'lrc'))
+        const items = chunks(line, tg ? 3333 : 3500).map((x) => h.text(x + '\n'))
+        ;(split || items.length > 1 ? separate : batch).push(...items)
+      }
     }
-  }
-  if (batch.length) {
-    const forward = cfg.output.forward && ['onebot', 'red'].includes(s.platform)
-    try {
-      await send(
-        forward ? [h('message', { forward: true }, ...batch.map((v) => h('message', {}, v)))] : batch,
-      )
-    } catch {
-      separate.unshift(...batch)
+    if (batch.length) {
+      const forward =
+        cfg.output.order !== 'raw' && cfg.output.forward && ['onebot', 'red'].includes(s.platform)
+      try {
+        await send(
+          forward ? [h('message', { forward: true }, ...batch.map((v) => h('message', {}, v)))] : batch,
+        )
+      } catch {
+        separate.unshift(...batch)
+      }
     }
+    for (const part of separate) await send([part]).catch(() => failures.push('图文'))
   }
-  for (const part of separate) await send([part]).catch(() => failures.push('图文'))
   const cache = new Map<string, ReturnType<typeof media>>()
-  const attempted = new Set<string>()
-  for (const f of fields.filter((f) => !['text', 'image'].includes(f.type))) {
+  async function sendMedia(f: Field) {
+    const attempted = new Set<string>()
     const audio = f.key === 'url'
     let url = audio ? t.url : value(f)
     let ok = false
@@ -122,7 +125,7 @@ export async function deliver(
       let blocked = false
       for (let retry = 0; retry < 2; retry++) {
         try {
-          if (!cache.has(url)) cache.set(url, media(t, url, cfg.media, root, signal))
+          if (!cache.has(url)) cache.set(url, load(t, url, cfg.media, root, signal))
           const file = await cache.get(url)!
           if (signal.aborted) return
           const element = () => send([h(f.type, { src: file.src, title: file.name, mime: file.mime })])
@@ -144,11 +147,31 @@ export async function deliver(
       const next = await lower(t)
       checkLength(next, maxDurationSec)
       if (!next.url || next.url === url) break
-      t = next
+      // 严格顺序下，降级后可能仍有封面、歌词字段等待发送。
+      t = {
+        ...next,
+        publicCover: imageUrl(next, cfg.list.cover.hosts)?.publicUrl || t.publicCover,
+        lrc: next.lrc || t.lrc,
+      }
       url = t.url
       await send([h.text('尝试较低音质 · ' + t.quality)]).catch(() => {})
     }
     if (!ok) failures.push(f.label || f.type)
+  }
+  if (cfg.output.order === 'raw') {
+    for (const f of fields) {
+      if (signal.aborted) return
+      if (isInfo(f)) await sendInfo([f])
+      else await sendMedia(f)
+    }
+  } else {
+    const info = fields.filter(isInfo)
+    info.sort((a, b) => Number(b.type === cfg.output.order) - Number(a.type === cfg.output.order))
+    await sendInfo(info)
+    for (const f of fields) {
+      if (signal.aborted) return
+      if (!isInfo(f)) await sendMedia(f)
+    }
   }
   if (signal.aborted) return
   if (o.onebotCard && s.platform === 'onebot') await onebot(s, t).catch(() => failures.push('音乐卡片'))

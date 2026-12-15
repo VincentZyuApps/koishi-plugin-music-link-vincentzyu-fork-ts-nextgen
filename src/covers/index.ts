@@ -1,6 +1,6 @@
 import { download, matches, remote } from '../infra/network'
 import type { Track } from '../core/types'
-import type { Config } from '../config'
+import type { RuntimeConfig } from '../config'
 
 const musicHosts = [
   '*.music.126.net',
@@ -50,7 +50,7 @@ export class Covers {
     this.cache.clear()
     this.used = 0
   }
-  private async load(t: Track, c: Config['list']['cover'], size: number, signal: AbortSignal) {
+  private async load(t: Track, c: RuntimeConfig['list']['cover'], size: number, signal: AbortSignal) {
     const source = imageUrl(t, c.hosts, size)
     if (!source) return
     const key = JSON.stringify([source.urls, source.headers, size, t.revision])
@@ -98,7 +98,12 @@ export class Covers {
     }
     return value
   }
-  async prepare(rows: Track[], modes: string[], list: Config['list'], fill?: (ts: Track[]) => Promise<void>) {
+  async prepare(
+    rows: Track[],
+    modes: string[],
+    list: RuntimeConfig['list'],
+    fill?: (ts: Track[]) => Promise<void>,
+  ) {
     const c = list.cover
     const active = modes.filter((m) => c.enabled && c.modes.includes(m))
     if (!active.length) return

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { stamp, tag } from '../scripts/common'
 import { sync } from '../scripts/mirror'
-import { Config } from '../src/config'
+import { normalize as runtime, Config } from '../src/config'
 import { Directory, Catalog } from '../src/lua/catalog'
 const release = 'lua-plugin-20261215-000001'
 
@@ -11,7 +11,7 @@ test('时间戳使用北京时间并跨日，拒绝无关标签', () => {
   assert.throws(() => tag('v2.0.0'))
 })
 test('自动源拒绝同批次不同清单，仅在摘要相同的源间切换', async () => {
-  const directory = new Directory(Config({}).lua.download, new AbortController().signal)
+  const directory = new Directory(runtime(Config({})).lua.download, new AbortController().signal)
   const data: Catalog = { schemaVersion: 1, release, testedWith: '2', publishedAt: '', plugins: [] }
   directory.fetch = async (source) => ({ source, hash: source, data })
   await assert.rejects(directory.refresh(), /冲突/)
